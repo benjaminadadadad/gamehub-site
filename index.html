@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GameHub - Contas de Jogos</title>
+<style>
+body{
+margin:0;
+font-family:Arial;
+background: radial-gradient(circle at top left, #0f172a, #020617);
+color:white;
+overflow-x:hidden;
+}
+
+header{
+background:#020617;
+padding:20px;
+text-align:center;
+font-size:32px;
+font-weight:bold;
+color:#38bdf8;
+text-shadow:0 0 15px #38bdf8;
+}
+
+.container{
+padding:40px;
+}
+
+.games{
+display:flex;
+gap:30px;
+flex-wrap:wrap;
+justify-content:center;
+}
+
+.card{
+background:#1e293b;
+padding:20px;
+border-radius:15px;
+width:260px;
+box-shadow:0 0 15px #000;
+text-align:center;
+transition:0.3s;
+}
+
+.card:hover{
+transform:scale(1.05);
+box-shadow:0 0 25px #38bdf8;
+}
+
+.preco{
+font-size:22px;
+color:#22c55e;
+font-weight:bold;
+margin-top:10px;
+}
+
+button{
+border:none;
+padding:10px;
+border-radius:6px;
+cursor:pointer;
+width:100%;
+font-weight:bold;
+margin-top:8px;
+transition:0.3s;
+}
+
+.comprar{
+background:#22c55e;
+color:white;
+}
+
+.comprar:hover{
+opacity:0.9;
+}
+
+.whatsapp{
+background:#25D366;
+color:white;
+}
+
+.whatsapp:hover{
+opacity:0.9;
+}
+
+footer{
+margin-top:60px;
+background:#020617;
+padding:30px;
+text-align:center;
+}
+
+#btnAdminFooter{
+margin-top:20px;
+background:#111827;
+color:#aaa;
+font-size:12px;
+padding:5px 10px;
+border-radius:5px;
+width:auto;
+}
+
+#btnAdminFooter:hover{
+color:white;
+background:#1e293b;
+}
+
+#adminLogin{
+display:none;
+position:fixed;
+top:15%;
+left:50%;
+transform:translateX(-50%);
+background:#1e293b;
+padding:25px;
+border-radius:15px;
+box-shadow:0 0 30px #38bdf8;
+text-align:center;
+width:450px;
+max-height:80vh;
+overflow-y:auto;
+}
+
+#adminLogin input{
+padding:8px;
+margin-top:10px;
+border-radius:5px;
+border:none;
+width:80%;
+}
+
+#adminLogin button{
+background:#22c55e;
+margin-top:10px;
+cursor:pointer;
+}
+
+.error{
+color:red;
+margin-top:10px;
+}
+
+.info-print{
+margin-top:20px;
+text-align:center;
+color:#a5b4fc;
+}
+
+.review{
+background:#1e293b;
+padding:10px;
+margin-top:10px;
+border-radius:8px;
+display:flex;
+align-items:center;
+justify-content:flex-start;
+}
+
+.review span{
+margin-right:5px;
+}
+
+.star{
+cursor:pointer;
+font-size:20px;
+color:#ccc;
+transition:0.2s;
+}
+
+.star:hover,
+.star.active{
+color:gold;
+}
+
+.closeAdmin{
+position:absolute;
+top:10px;
+right:15px;
+font-size:22px;
+font-weight:bold;
+color:#dc2626;
+cursor:pointer;
+transition:0.3s;
+}
+.closeAdmin:hover{
+color:#f87171;
+}
+
+hr{
+border:1px solid #38bdf8;
+}
+</style>
+</head>
+<body>
+
+<header>GameHub</header>
+
+<div class="container">
+
+<h2>Contas disponíveis</h2>
+<div class="games" id="gamesContainer"></div>
+
+<div class="info-print">
+Todas as contas possuem print que será mostrado durante a negociação no WhatsApp.
+</div>
+
+<h2>Avaliações</h2>
+<div id="listaAvaliacoes"></div>
+
+<h3>Deixe sua avaliação:</h3>
+<div id="avaliar">
+<span class="star" data-value="1">&#9733;</span>
+<span class="star" data-value="2">&#9733;</span>
+<span class="star" data-value="3">&#9733;</span>
+<span class="star" data-value="4">&#9733;</span>
+<span class="star" data-value="5">&#9733;</span>
+<button onclick="salvarAvaliacao()">Enviar Avaliação</button>
+</div>
+
+</div>
+
+<footer>
+<button id="btnAdminFooter" onclick="abrirLoginAdmin()">admin</button>
+</footer>
+
+<div id="adminLogin">
+<div class="closeAdmin" onclick="fecharPainelAdmin()">X</div>
+<h3>Painel Admin</h3>
+<input type="password" id="senhaAdmin" placeholder="Senha">
+<br>
+<button onclick="verificarSenha()">Entrar</button>
+<div class="error" id="erroSenha"></div>
+
+<!-- Formulário e gerenciamento só aparecem após login -->
+<div id="adminGerenciamento" style="display:none">
+<hr>
+<h4>Adicionar Conta</h4>
+<input type="text" id="nomeConta" placeholder="Nome da conta">
+<input type="text" id="descricaoConta" placeholder="Descrição curta">
+<input type="number" id="precoConta" placeholder="Preço (R$)">
+<button onclick="adicionarConta()">Adicionar Conta</button>
+
+<h4>Gerenciar Contas</h4>
+<div id="gerenciarContas"></div>
+
+<h4>Gerenciar Avaliações</h4>
+<div id="gerenciarAvaliacoes"></div>
+</div>
+</div>
+
+<script>
+// Contas e avaliações
+let contas = JSON.parse(localStorage.getItem('contas')) || [
+  {nome:"Free Fire", descricao:"Skins raras, Level alto", preco:80, pix:"acc4f191-df16-4cb5-9431-3ee4b1d5dd44"},
+  {nome:"Roblox", descricao:"Itens raros, Avatar exclusivo", preco:30, pix:"acc4f191-df16-4cb5-9431-3ee4b1d5dd44"}
+];
+let avaliacoes = JSON.parse(localStorage.getItem('avaliacoes')) || [];
+
+// Mostrar contas
+function mostrarContas(){
+  const container = document.getElementById('gamesContainer');
+  container.innerHTML='';
+  contas.forEach((c)=>{
+    const card = document.createElement('div');
+    card.className='card';
+    card.innerHTML = `
+      <h3>${c.nome}</h3>
+      <p>${c.descricao}</p>
+      <p class="preco">R$ ${c.preco}</p>
+      <p style="font-size:14px;color:#ccc">* preço pode ser negociado dependendo da conta</p>
+      <button class="comprar" onclick="comprar('${c.nome}', ${c.preco}, '${c.pix}')">Comprar agora</button>
+      <a href="https://wa.me/" target="_blank"><button class="whatsapp">Chamar no WhatsApp</button></a>
+    `;
+    container.appendChild(card);
+  });
+  localStorage.setItem('contas', JSON.stringify(contas));
+  atualizarGerenciamento();
+}
+
+// Comprar
+function comprar(produto, valor, chavePix){
+  alert("Você escolheu comprar: " + produto +
+        "\nValor: R$ " + valor +
+        "\nChave PIX: " + chavePix +
+        "\n\nUse o botão de WhatsApp para negociar se desejar.");
+}
+
+// Admin
+function abrirLoginAdmin(){ document.getElementById("adminLogin").style.display="block"; }
+function fecharPainelAdmin(){ document.getElementById("adminLogin").style.display="none"; }
+function verificarSenha(){
+  let senha = document.getElementById("senhaAdmin").value;
+  if(senha==="pescador1311"){
+    alert("Login autorizado");
+    document.getElementById("adminGerenciamento").style.display="block";
+    atualizarGerenciamento();
+  } else { document.getElementById("erroSenha").innerText="Senha incorreta"; }
+}
+
+// Adicionar conta
+function adicionarConta(){
+  const nome=document.getElementById('nomeConta').value.trim();
+  const desc=document.getElementById('descricaoConta').value.trim();
+  const preco=parseFloat(document.getElementById('precoConta').value);
+  if(!nome||!desc||isNaN(preco)){ alert("Preencha todos os campos corretamente."); return; }
+  contas.push({nome:nome, descricao:desc, preco:preco, pix:"acc4f191-df16-4cb5-9431-3ee4b1d5dd44"});
+  mostrarContas();
+  document.getElementById('nomeConta').value='';
+  document.getElementById('descricaoConta').value='';
+  document.getElementById('precoConta').value='';
+}
+
+// Gerenciamento (aparece somente após login)
+function atualizarGerenciamento(){
+  const container = document.getElementById('gerenciarContas');
+  container.innerHTML='';
+  contas.forEach((c,i)=>{
+    const div = document.createElement('div');
+    div.style.marginBottom='8px';
+    div.innerHTML = `${c.nome} - R$ ${c.preco} 
+    <button onclick="alterarPreco(${i})">Alterar Preço</button>
+    <button onclick="removerConta(${i})">Remover</button>`;
+    container.appendChild(div);
+  });
+
+  const containerAval = document.getElementById('gerenciarAvaliacoes');
+  containerAval.innerHTML='';
+  avaliacoes.forEach((a,i)=>{
+    const div = document.createElement('div');
+    div.className='review';
+    div.innerHTML=`⭐ ${a} <button onclick="removerAvaliacao(${i})">Remover</button>`;
+    containerAval.appendChild(div);
+  });
+}
+
+function alterarPreco(index){
+  const novo = prompt("Digite o novo preço de " + contas[index].nome, contas[index].preco);
+  if(novo!==null && !isNaN(parseFloat(novo))){ contas[index].preco=parseFloat(novo); mostrarContas(); }
+}
+function removerConta(index){
+  if(confirm("Deseja realmente remover a conta "+contas[index].nome+"?")){ contas.splice(index,1); mostrarContas(); }
+}
+function removerAvaliacao(index){ avaliacoes.splice(index,1); mostrarAvaliacoes(); }
+
+// Avaliações
+function mostrarAvaliacoes(){
+  const lista = document.getElementById('listaAvaliacoes');
+  lista.innerHTML='';
+  avaliacoes.forEach(a=>{
+    const div=document.createElement('div');
+    div.className='review';
+    let stars='';
+    for(let i=0;i<a;i++){ stars+='⭐'; }
+    div.innerHTML=`<span class="review-text">${stars}</span>`;
+    lista.appendChild(div);
+  });
+  localStorage.setItem('avaliacoes', JSON.stringify(avaliacoes));
+}
+
+// Sistema de estrelas
+let notaSelecionada=0;
+const stars = document.querySelectorAll('.star');
+stars.forEach(s=>{
+  s.addEventListener('mouseover',()=>{
+    stars.forEach(st=>st.classList.remove('active'));
+    for(let i=0;i<s.dataset.value;i++){ stars[i].classList.add('active'); }
+  });
+  s.addEventListener('click',()=>{ notaSelecionada=parseInt(s.dataset.value); });
+});
+document.getElementById('avaliar').addEventListener('mouseleave',()=>{
+  stars.forEach(st=>st.classList.remove('active'));
+  for(let i=0;i<notaSelecionada;i++){ stars[i].classList.add('active'); }
+});
+function salvarAvaliacao(){
+  if(notaSelecionada===0){ alert("Escolha uma nota antes de enviar"); return; }
+  avaliacoes.push(notaSelecionada);
+  notaSelecionada=0;
+  stars.forEach(st=>st.classList.remove('active'));
+  mostrarAvaliacoes();
+  alert("Avaliação enviada!");
+}
+
+// Inicial
+mostrarContas();
+mostrarAvaliacoes();
+</script>
+</body>
+</html>
